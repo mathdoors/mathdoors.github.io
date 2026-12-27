@@ -191,6 +191,49 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;
 #shareBtn{color:#00ff88}
 #shareCopied{color:#00ff88;font-size:12px;margin-top:12px}
 #restartBtn{display:block;margin:22px auto 0}
+
+#gameOverActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#gameOverActions #restartBtn{margin:0}
+#mathbuddy{
+  width:min(100%,750px);margin:clamp(15px,2.4vh,32px) auto 0;
+  padding:clamp(12px,2.2vw,24px);border:1px solid #28505b;
+  background:#071318;color:#eff6ff;text-align:left;line-height:1.4
+}
+#mathbuddy h2{
+  margin:0;color:var(--cyan);font-weight:400;
+  font-size:clamp(13px,calc(.87 * var(--u)),28px);line-height:1.5
+}
+#mathbuddy p,#mathbuddy a,#mathbuddy strong,#mathbuddy span{
+  font-family:system-ui,sans-serif!important;font-size:clamp(15px,1.05vw,20px)
+}
+#mathbuddy p{margin:5px 0 0;color:#b6cbd1}
+#mathbuddyList{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));
+  gap:8px;margin:13px 0 0;padding:0;list-style:none
+}
+#mathbuddyList:empty{display:none}
+#mathbuddyList li{min-width:0;display:flex}
+#mathbuddyList a{
+  display:grid;align-content:start;gap:4px;padding:10px 12px;width:100%;
+  background:#10232a;border:1px solid #407785;color:#eaffff;
+  text-decoration:none;overflow-wrap:anywhere
+}
+#mathbuddyList a:hover{background:#17343c;border-color:var(--cyan)}
+#mathbuddyList strong{display:block;color:#d8fff8;text-decoration:underline;text-underline-offset:.16em}
+#mathbuddyList .practice-reason{color:#bbd2d8;font-size:.91em}
+#mathbuddyBrowse{
+  display:inline-flex;align-items:center;min-height:44px;margin-top:5px;
+  color:#8bfff0;text-underline-offset:.16em
+}
+@media(max-width:480px){
+  #highScoreText{margin:8px 0 10px}
+  #gameOverActions .action{padding:8px 12px}
+  #mathbuddy{padding:10px;margin-top:10px}
+  #mathbuddyList{margin-top:8px}
+  #mathbuddyList a{padding:7px 10px;gap:2px}
+  #mathbuddyBrowse{margin-top:0}
+}
+
 #transitionFlash{position:fixed;inset:0;background:white;opacity:0;pointer-events:none;z-index:999}
 .flashActive{animation:screenFlash .25s ease}
 @keyframes screenFlash{0%,100%{opacity:0}50%{opacity:.85}}
@@ -296,11 +339,19 @@ body.compact #timer,body.compact #wrongReveal{margin-top:4px;font-size:12px}
    <div id="timer" role="timer">TIME: 15</div>
   </section>
   <section id="gameOver" aria-label="Game over" hidden>
-   <div>GAME OVER</div>
+   <div id="gameOverTitle" role="heading" aria-level="2" tabindex="-1">GAME OVER</div>
    <div id="highScoreText"></div>
-   <button class="action" id="shareBtn" type="button">COPY SCORE</button>
+   <div id="gameOverActions">
+    <button class="action" id="shareBtn" type="button">COPY SCORE</button>
+    <button class="action" id="restartBtn" type="button">RESTART</button>
+   </div>
    <div id="shareCopied" role="status" hidden>COPIED!</div>
-   <button class="action" id="restartBtn" type="button">RESTART</button>
+   <section id="mathbuddy" aria-labelledby="mathbuddyTitle">
+    <h2 id="mathbuddyTitle">MathBuddy</h2>
+    <p id="mathbuddySummary"></p>
+    <ul id="mathbuddyList" aria-label="Recommended worksheets"></ul>
+    <a id="mathbuddyBrowse" target="_blank" rel="noopener noreferrer"></a>
+   </section>
   </section>
  </div>
 </main>
@@ -415,277 +466,374 @@ function accepts(raw,answer,rule={}){
   return s===expected;
 }
 
+// MathSimple worksheet and subtopic IDs come from its published catalog.
+const MATHBUDDY_WORKSHEETS = {
+  'g1-01-02-1':{grade:1,subtopic:'grade-1-counting',title:"Counting in a row"},
+  'g1-05-02-1':{grade:1,subtopic:'comparing-and-skip-counting',title:"Before, after and between"},
+  'g1-05-05-1':{grade:1,subtopic:'comparing-and-skip-counting',title:"Compare and order numerals"},
+  'g1-06-08-1':{grade:1,subtopic:'addition-within-10',title:"Choose a strategy"},
+  'g1-08-06-1':{grade:1,subtopic:'equality-and-change',title:"Find the missing number"},
+  'g1-09-03-1':{grade:1,subtopic:'operations-to-20',title:"Double to 20"},
+  'g1-09-05-1':{grade:1,subtopic:'operations-to-20',title:"Make ten to add"},
+  'g1-09-06-1':{grade:1,subtopic:'operations-to-20',title:"Subtract through ten"},
+  'g1-10-01-1':{grade:1,subtopic:'math-stories',title:"A group grows or shrinks"},
+  'g1-11-02-1':{grade:1,subtopic:'flat-shapes',title:"Sides and corners"},
+  'g1-18-04-1':{grade:1,subtopic:'place-value',title:"Tens and ones to 99"},
+  'g1-19-02-1':{grade:1,subtopic:'using-tens',title:"Two digits plus one digit"},
+  'g2-01-01-05':{grade:2,subtopic:'counting-and-representing-numbers-to-100',title:"Counting tens and ones"},
+  'g2-01-01-11':{grade:2,subtopic:'counting-and-representing-numbers-to-100',title:"Neighbours and groups of 100"},
+  'g2-01-02-11':{grade:2,subtopic:'place-value-and-regrouping',title:"Making a number from parts"},
+  'g2-01-03-01':{grade:2,subtopic:'comparing-ordering-and-estimating',title:"Comparing numbers"},
+  'g2-01-04-01':{grade:2,subtopic:'skip-counting-and-even-and-odd-numbers',title:"Counting by twos"},
+  'g2-01-04-03':{grade:2,subtopic:'skip-counting-and-even-and-odd-numbers',title:"Counting by fives"},
+  'g2-01-04-05':{grade:2,subtopic:'skip-counting-and-even-and-odd-numbers',title:"Counting by tens"},
+  'g2-02-02-05':{grade:2,subtopic:'addition-within-100',title:"Adding across a ten"},
+  'g2-02-02-07':{grade:2,subtopic:'addition-within-100',title:"Adding without regrouping"},
+  'g2-03-02-07':{grade:2,subtopic:'subtraction-within-100',title:"Subtracting tens and ones"},
+  'g2-04-01-07':{grade:2,subtopic:'equality-missing-numbers-and-change',title:"Finding an unknown"},
+  'g2-04-02-01':{grade:2,subtopic:'addition-and-subtraction-stories',title:"Joining and separating"},
+  'g2-05-02-05':{grade:2,subtopic:'growing-patterns',title:"Missing terms"},
+  'g2-10-02-11':{grade:2,subtopic:'equal-sharing-and-grouping',title:"Finding the total in groups"},
+  'g3-01-01-01':{grade:3,subtopic:'g3-01-01',title:"Value of a digit"},
+  'g3-01-02-01':{grade:3,subtopic:'g3-01-02',title:"Compare three-digit numbers"},
+  'g3-01-03-01':{grade:3,subtopic:'g3-01-03',title:"Skip-count forward"},
+  'g3-02-02-05':{grade:3,subtopic:'g3-02-02',title:"Add and regroup"},
+  'g3-03-01-05':{grade:3,subtopic:'g3-03-01',title:"Subtract and regroup"},
+  'g3-04-01-01':{grade:3,subtopic:'g3-04-01',title:"Read an array"},
+  'g3-04-01-05':{grade:3,subtopic:'g3-04-01',title:"Equal-group picture stories"},
+  'g3-04-03-01':{grade:3,subtopic:'g3-04-03',title:"Find a related multiplication fact"},
+  'g3-04-03-05':{grade:3,subtopic:'g3-04-03',title:"Find a related division fact"},
+  'g3-06-01-01':{grade:3,subtopic:'g3-06-01',title:"Find missing terms"},
+  'g3-06-01-09':{grade:3,subtopic:'g3-06-01',title:"Recognise doubling and halving"},
+  'g3-07-03-05':{grade:3,subtopic:'g3-07-03',title:"Add side lengths around a shape"},
+  'g4-01-01-01':{grade:4,subtopic:'g4-01-01',title:"Value of a digit"},
+  'g4-01-03-01':{grade:4,subtopic:'g4-01-03',title:"Continue a sequence of multiples"},
+  'g4-02-01-01':{grade:4,subtopic:'g4-02-01',title:"Add or subtract with regrouping"},
+  'g4-02-01-09':{grade:4,subtopic:'g4-02-01',title:"Solve whole-number stories"},
+  'g4-03-01-01':{grade:4,subtopic:'g4-03-01',title:"Build on known facts"},
+  'g4-03-01-09':{grade:4,subtopic:'g4-03-01',title:"Connect multiplication and division facts"},
+  'g4-03-02-01':{grade:4,subtopic:'g4-03-02',title:"Multiply with partial products"},
+  'g4-03-04-01':{grade:4,subtopic:'g4-03-04',title:"Find quotient and remainder"},
+  'g4-05-01-01':{grade:4,subtopic:'g4-05-01',title:"Complete a growing or shrinking table"},
+  'g4-07-04-05':{grade:4,subtopic:'g4-07-04',title:"Calculate or compare regular perimeters"},
+  'g5-02-01-01':{grade:5,subtopic:'g5-02-01',title:"Place value through thousandths"},
+  'g5-02-03-11':{grade:5,subtopic:'g5-02-03',title:"Simplify and compare fractions"},
+  'g5-03-03-01':{grade:5,subtopic:'g5-03-03',title:"Add decimals with regrouping"},
+  'g5-04-01-04':{grade:5,subtopic:'g5-04-01',title:"Connect multiplication and division"},
+  'g5-04-02-01':{grade:5,subtopic:'g5-04-02',title:"Multiply with partial products"},
+  'g5-04-02-06':{grade:5,subtopic:'g5-04-02',title:"Multiply larger factors"},
+  'g5-04-03-01':{grade:5,subtopic:'g5-04-03',title:"Find whole-number quotients"},
+  'g5-06-01-01':{grade:5,subtopic:'g5-06-01',title:"Find areas of rectangles and squares"},
+  'g5-06-02-10':{grade:5,subtopic:'g5-06-02',title:"Find both area and perimeter"},
+  'g6-02-01-01':{grade:6,subtopic:'g6-02-01',title:"Use multiplication and division first"},
+  'g6-02-02-01':{grade:6,subtopic:'g6-02-02',title:"Check divisibility"},
+  'g6-03-01-05':{grade:6,subtopic:'g6-03-01',title:"Rename mixed numbers"},
+  'g6-03-03-01':{grade:6,subtopic:'g6-03-03',title:"Write part-to-part and part-to-whole ratios"},
+  'g6-03-04-05':{grade:6,subtopic:'g6-03-04',title:"Find a part or a percentage"},
+  'g6-04-01-01':{grade:6,subtopic:'g6-04-01',title:"Multiply decimals by whole numbers"},
+  'g6-05-03-01':{grade:6,subtopic:'g6-05-03',title:"Use inverse operations"},
+  'g6-06-02-06':{grade:6,subtopic:'g6-06-02',title:"Find triangle areas"},
+  'g6-06-05-01':{grade:6,subtopic:'g6-06-05',title:"Find volume from dimensions"},
+  'g7-01-03-01':{grade:7,subtopic:'g7-01-03',title:"Add signed integers"},
+  'g7-01-04-01':{grade:7,subtopic:'g7-01-04',title:"Multiply signed integers"},
+  'g7-01-05-06':{grade:7,subtopic:'g7-01-05',title:"Evaluate expressions with brackets"},
+  'g7-02-04-01':{grade:7,subtopic:'g7-02-04',title:"Convert terminating fractions to decimals"},
+  'g7-04-03-01':{grade:7,subtopic:'g7-04-03',title:"Read a marked point"},
+  'g8-01-01-01':{grade:8,subtopic:'g8-01-01',title:"Calculate perfect squares"},
+  'g8-01-02-01':{grade:8,subtopic:'g8-01-02',title:"Find square roots of perfect squares and fractions"},
+  'g8-02-02-01':{grade:8,subtopic:'g8-02-02',title:"Multiply proper fractions"},
+  'g8-03-02-01':{grade:8,subtopic:'g8-03-02',title:"Calculate a unit rate"},
+  'g8-03-03-06':{grade:8,subtopic:'g8-03-03',title:"Find more than 100 percent of an amount"},
+  'g8-04-01-01':{grade:8,subtopic:'g8-04-01',title:"Evaluate a rule at larger inputs"},
+  'g8-04-03-01':{grade:8,subtopic:'g8-04-03',title:"Substitute signed integer values"},
+  'g8-04-05-01':{grade:8,subtopic:'g8-04-05',title:"Solve equations with integer constants"},
+  'g8-05-01-01':{grade:8,subtopic:'g8-05-01',title:"Find the hypotenuse from two legs"},
+  'g8-05-02-10':{grade:8,subtopic:'g8-05-02',title:"Solve a distance problem"},
+  'g8-05-03-11':{grade:8,subtopic:'g8-05-03',title:"Find total surface area of a rectangular prism"},
+  'g8-05-04-10':{grade:8,subtopic:'g8-05-04',title:"Compare cylinder volumes"},
+  'g8-06-01-01':{grade:8,subtopic:'g8-06-01',title:"Calculate the mean"},
+  'g9-02-01-01':{grade:9,subtopic:'g9-02-01',title:"Evaluate signed bases in brackets"},
+  'g9-02-02-01':{grade:9,subtopic:'g9-02-02',title:"Simplify products of powers"},
+  'g9-03-02-11':{grade:9,subtopic:'g9-03-02',title:"Simplify expressions with three polynomials"},
+  'g9-05-01-01':{grade:9,subtopic:'g9-05-01',title:"Find slope using rational coordinates"},
+  'g9-08-01-01':{grade:9,subtopic:'g9-08-01',title:"Find simple interest"}
+};
+
+function practiceQuestion(worksheetId,prompt,answer,rule={}){
+  return {worksheetId,prompt,answer,rule};
+}
+
 const CURRICULUM = {
 1:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1: return pick([["What shape has 3 straight sides?","triangle"],["Which flat shape has no corners and is perfectly round?","circle"],["What shape has 4 equal sides and 4 square corners?","square"],["Which shape has 4 square corners and two longer sides?","rectangle"]]);
-      case 2:{let n=rand(1,10);return[`Count: ${"⭐".repeat(n)}`,n];}
-      case 3:{let n=rand(0,19);return[`What comes after ${n}?`,n+1];}
-      case 4:{let n=rand(1,20);return[`What comes before ${n}?`,n-1];}
-      case 5:{let a=rand(1,20),b=distinct(a,rand(1,20),1,20);return[`Which is bigger: ${a} or ${b}?`,Math.max(a,b)];}
+      case 1: return practiceQuestion('g1-11-02-1',...pick([["What shape has 3 straight sides?","triangle"],["Which flat shape has no corners and is perfectly round?","circle"],["What shape has 4 equal sides and 4 square corners?","square"],["Which shape has 4 square corners and two longer sides?","rectangle"]]));
+      case 2:{let n=rand(1,10);return practiceQuestion('g1-01-02-1',`Count: ${"⭐".repeat(n)}`,n);}
+      case 3:{let n=rand(0,19);return practiceQuestion('g1-05-02-1',`What comes after ${n}?`,n+1);}
+      case 4:{let n=rand(1,20);return practiceQuestion('g1-05-02-1',`What comes before ${n}?`,n-1);}
+      case 5:{let a=rand(1,20),b=distinct(a,rand(1,20),1,20);return practiceQuestion('g1-05-05-1',`Which is bigger: ${a} or ${b}?`,Math.max(a,b));}
     }
   }},
   medium:{generate(){
     switch(rand(1,4)){
-      case 1:{let a=rand(0,10),b=rand(0,10);return[`${a} + ${b}`,a+b];}
-      case 2:{let a=rand(5,15),b=rand(0,5);return[`${a} - ${b}`,a-b];}
-      case 3:{let a=rand(1,10),b=rand(1,10);return[`__ + ${a} = ${a+b}`,b];}
-      case 4:{let n=rand(1,10);return[`Double ${n}`,n*2];}
+      case 1:{let a=rand(0,10),b=rand(0,10);return practiceQuestion(a+b<=10?'g1-06-08-1':'g1-09-05-1',`${a} + ${b}`,a+b);}
+      case 2:{let a=rand(5,15),b=rand(0,5);return practiceQuestion('g1-09-06-1',`${a} - ${b}`,a-b);}
+      case 3:{let a=rand(1,10),b=rand(1,10);return practiceQuestion('g1-08-06-1',`__ + ${a} = ${a+b}`,b);}
+      case 4:{let n=rand(1,10);return practiceQuestion('g1-09-03-1',`Double ${n}`,n*2);}
     }
   }},
   hard:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(10,20),b=rand(1,10);return[`${a} + ${b}`,a+b];}
-      case 2:{let a=rand(15,30),b=rand(1,10);if(b>a)b=a;return[`${a} - ${b}`,a-b];}
-      case 3:{let a=rand(1,20),b=rand(1,20);let ans=a>b?">":a<b?"<":"=";return[`${a} __ ${b} (>,<,=)`,ans];}
-      case 4:{let t=rand(1,3),o=rand(0,9);return[`${t} tens + ${o} ones`,t*10+o];}
-      case 5:{let a=rand(5,15),b=rand(1,5);return[`${a} apples, eat ${b}. Left?`,a-b];}
+      case 1:{let a=rand(10,20),b=rand(1,10);return practiceQuestion('g1-19-02-1',`${a} + ${b}`,a+b);}
+      case 2:{let a=rand(15,30),b=rand(1,10);if(b>a)b=a;return practiceQuestion('g1-09-06-1',`${a} - ${b}`,a-b);}
+      case 3:{let a=rand(1,20),b=rand(1,20);let ans=a>b?">":a<b?"<":"=";return practiceQuestion('g1-05-05-1',`${a} __ ${b} (>,<,=)`,ans);}
+      case 4:{let t=rand(1,3),o=rand(0,9);return practiceQuestion('g1-18-04-1',`${t} tens + ${o} ones`,t*10+o);}
+      case 5:{let a=rand(5,15),b=rand(1,5);return practiceQuestion('g1-10-01-1',`${a} apples, eat ${b}. Left?`,a-b);}
     }
   }}
 },
 2:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1:{let n=rand(1,98);return[`What comes after ${n}?`,n+1];}
-      case 2:{let n=rand(1,20)*2;return[`Count by 2s: ${n}, __`,n+2];}
-      case 3:{let n=rand(1,8)*10;return[`Count by 10s: ${n}, __`,n+10];}
-      case 4:{let a=rand(10,99),b=distinct(a,rand(10,99),10,99);return[`Which is greater: ${a} or ${b}?`,Math.max(a,b)];}
-      case 5:{let t=rand(1,9),o=rand(0,9);return[`${t} tens + ${o} ones`,t*10+o];}
+      case 1:{let n=rand(1,98);return practiceQuestion('g2-01-01-11',`What comes after ${n}?`,n+1);}
+      case 2:{let n=rand(1,20)*2;return practiceQuestion('g2-01-04-01',`Count by 2s: ${n}, __`,n+2);}
+      case 3:{let n=rand(1,8)*10;return practiceQuestion('g2-01-04-05',`Count by 10s: ${n}, __`,n+10);}
+      case 4:{let a=rand(10,99),b=distinct(a,rand(10,99),10,99);return practiceQuestion('g2-01-03-01',`Which is greater: ${a} or ${b}?`,Math.max(a,b));}
+      case 5:{let t=rand(1,9),o=rand(0,9);return practiceQuestion('g2-01-02-11',`${t} tens + ${o} ones`,t*10+o);}
     }
   }},
   medium:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(10,49),b=rand(10,40);return[`${a} + ${b}`,a+b];}
-      case 2:{let a=rand(30,99),b=rand(10,29);if(a<b)[a,b]=[b,a];return[`${a} - ${b}`,a-b];}
-      case 3:{let a=rand(10,40),b=rand(10,40);return[`__ + ${a} = ${a+b}`,b];}
-      case 4:{let n=rand(1,10)*5;return[`Count by 5s: ${n}, __`,n+5];}
-      case 5:{let a=rand(10,99),b=rand(10,99);let ans=a>b?">":a<b?"<":"=";return[`${a} __ ${b} (>,<,=)`,ans];}
+      case 1:{let a=rand(10,49),b=rand(10,40);return practiceQuestion(a%10+b%10>=10?'g2-02-02-05':'g2-02-02-07',`${a} + ${b}`,a+b);}
+      case 2:{let a=rand(30,99),b=rand(10,29);if(a<b)[a,b]=[b,a];return practiceQuestion('g2-03-02-07',`${a} - ${b}`,a-b);}
+      case 3:{let a=rand(10,40),b=rand(10,40);return practiceQuestion('g2-04-01-07',`__ + ${a} = ${a+b}`,b);}
+      case 4:{let n=rand(1,10)*5;return practiceQuestion('g2-01-04-03',`Count by 5s: ${n}, __`,n+5);}
+      case 5:{let a=rand(10,99),b=rand(10,99);let ans=a>b?">":a<b?"<":"=";return practiceQuestion('g2-01-03-01',`${a} __ ${b} (>,<,=)`,ans);}
     }
   }},
   hard:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(25,75),b=rand(15,45);return[`${a} + ${b}`,a+b];}
-      case 2:{let a=rand(40,99),b=rand(15,39);if(b>a)b=a-1;return[`${a} - ${b}`,a-b];}
-      case 3:{let a=rand(20,50),b=rand(5,15);return[`You have ${a}, gain ${b}. Total?`,a+b];}
-      case 4:{let g=rand(2,5),e=rand(2,5);return[`${g} groups of ${e}`,g*e];}
-      case 5:{let num=rand(20,99),t=Math.floor(num/10);return[`How many full tens in ${num}?`,t];}
-      case 6:{let s=rand(2,10);return[`${s}, ${s*2}, ${s*3}, __`,s*4];}
+      case 1:{let a=rand(25,75),b=rand(15,45);return practiceQuestion(a%10+b%10>=10?'g2-02-02-05':'g2-02-02-07',`${a} + ${b}`,a+b);}
+      case 2:{let a=rand(40,99),b=rand(15,39);if(b>a)b=a-1;return practiceQuestion('g2-03-02-07',`${a} - ${b}`,a-b);}
+      case 3:{let a=rand(20,50),b=rand(5,15);return practiceQuestion('g2-04-02-01',`You have ${a}, gain ${b}. Total?`,a+b);}
+      case 4:{let g=rand(2,5),e=rand(2,5);return practiceQuestion('g2-10-02-11',`${g} groups of ${e}`,g*e);}
+      case 5:{let num=rand(20,99),t=Math.floor(num/10);return practiceQuestion('g2-01-01-05',`How many full tens in ${num}?`,t);}
+      case 6:{let s=rand(2,10);return practiceQuestion('g2-05-02-05',`${s}, ${s*2}, ${s*3}, __`,s*4);}
     }
   }}
 },
 3:{
   easy:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(0,5),b=rand(0,5);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(1,5),a=rand(1,5);return[`${b*a} ÷ ${b}`,a];}
-      case 3:{let s=[2,3,4,5][rand(0,3)],n=s*rand(1,5);return[`Skip count by ${s}: ${n}, __`,n+s];}
-      case 4:{let num=rand(100,999),h=Math.floor(num/100);return[`How many full hundreds in ${num}?`,h];}
-      case 5:{let a=rand(100,999),b=distinct(a,rand(100,999),100,999);return[`Which is larger: ${a} or ${b}?`,Math.max(a,b)];}
-      case 6:return pick([["Half of 10?",5],["Half of 8?",4],["Half of 6?",3],["Half of 12?",6]]);
+      case 1:{let a=rand(0,5),b=rand(0,5);return practiceQuestion('g3-04-03-01',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(1,5),a=rand(1,5);return practiceQuestion('g3-04-03-05',`${b*a} ÷ ${b}`,a);}
+      case 3:{let s=[2,3,4,5][rand(0,3)],n=s*rand(1,5);return practiceQuestion('g3-01-03-01',`Skip count by ${s}: ${n}, __`,n+s);}
+      case 4:{let num=rand(100,999),h=Math.floor(num/100);return practiceQuestion('g3-01-01-01',`How many full hundreds in ${num}?`,h);}
+      case 5:{let a=rand(100,999),b=distinct(a,rand(100,999),100,999);return practiceQuestion('g3-01-02-01',`Which is larger: ${a} or ${b}?`,Math.max(a,b));}
+      case 6:return practiceQuestion('g3-06-01-09',...pick([["Half of 10?",5],["Half of 8?",4],["Half of 6?",3],["Half of 12?",6]]));
     }
   }},
   medium:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(2,10),b=rand(2,10);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(2,10),a=rand(2,10);return[`${b*a} ÷ ${b}`,a];}
-      case 3:{let a=rand(100,499),b=rand(100,499);return[`${a} + ${b}`,a+b];}
-      case 4:{let a=rand(300,999),b=rand(100,299);if(b>a)b=a-100;return[`${a} - ${b}`,a-b];}
-      case 5:{let r=rand(2,5),c=rand(2,5);return[`${r} rows of ${c}`,r*c];}
-      case 6:{let s=rand(2,10);return[`Perimeter of square, side ${s}`,s*4];}
+      case 1:{let a=rand(2,10),b=rand(2,10);return practiceQuestion('g3-04-03-01',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(2,10),a=rand(2,10);return practiceQuestion('g3-04-03-05',`${b*a} ÷ ${b}`,a);}
+      case 3:{let a=rand(100,499),b=rand(100,499);return practiceQuestion('g3-02-02-05',`${a} + ${b}`,a+b);}
+      case 4:{let a=rand(300,999),b=rand(100,299);if(b>a)b=a-100;return practiceQuestion('g3-03-01-05',`${a} - ${b}`,a-b);}
+      case 5:{let r=rand(2,5),c=rand(2,5);return practiceQuestion('g3-04-01-01',`${r} rows of ${c}`,r*c);}
+      case 6:{let s=rand(2,10);return practiceQuestion('g3-07-03-05',`Perimeter of square, side ${s}`,s*4);}
     }
   }},
   hard:{generate(){
     switch(rand(1,7)){
-      case 1:{let a=rand(6,12),b=rand(6,12);return[`${a} × ${b}`,a*b];}
-      case 2:{let a=rand(5,10),b=rand(2,5);return[`${a} groups of ${b}`,a*b];}
-      case 3:{let g=rand(3,8),e=rand(3,8);return[`${g*e} ÷ ${g}`,e];}
-      case 4:{let num=rand(200,999),t=Math.floor((num%100)/10);return[`Tens digit of ${num}?`,t];}
-      case 5:return pick([["One quarter of 8?",2],["One quarter of 12?",3],["One quarter of 16?",4],["One quarter of 20?",5]]);
-      case 6:{let s=rand(2,6);return[`${s}, ${s*2}, ${s*3}, ${s*4}, __`,s*5];}
-      case 7:{let a=rand(2,5),b=rand(2,10),c=rand(1,10);return[`${a} × ${b} + ${c}`,a*b+c];}
+      case 1:{let a=rand(6,12),b=rand(6,12);return practiceQuestion('g3-04-03-01',`${a} × ${b}`,a*b);}
+      case 2:{let a=rand(5,10),b=rand(2,5);return practiceQuestion('g3-04-01-05',`${a} groups of ${b}`,a*b);}
+      case 3:{let g=rand(3,8),e=rand(3,8);return practiceQuestion('g3-04-03-05',`${g*e} ÷ ${g}`,e);}
+      case 4:{let num=rand(200,999),t=Math.floor((num%100)/10);return practiceQuestion('g3-01-01-01',`Tens digit of ${num}?`,t);}
+      case 5:return practiceQuestion(null,...pick([["One quarter of 8?",2],["One quarter of 12?",3],["One quarter of 16?",4],["One quarter of 20?",5]]));
+      case 6:{let s=rand(2,6);return practiceQuestion('g3-06-01-01',`${s}, ${s*2}, ${s*3}, ${s*4}, __`,s*5);}
+      case 7:{let a=rand(2,5),b=rand(2,10),c=rand(1,10);return practiceQuestion('g6-02-01-01',`${a} × ${b} + ${c}`,a*b+c);}
     }
   }}
 },
 4:{
   easy:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(2,12),b=rand(2,12);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(2,10),a=rand(2,10);return[`${b*a} ÷ ${b}`,a];}
-      case 3:{let s=[2,3,4,5][rand(0,3)],n=s*rand(1,5);return[`Skip count by ${s}: ${n}, __`,n+s];}
-      case 4:{let num=rand(100,999),h=Math.floor(num/100);return[`How many full hundreds in ${num}?`,h];}
-      case 5:{let s=rand(2,15);return[`Perimeter of square (side ${s})`,s*4];}
-      case 6:{let a=rand(5,20),b=rand(2,10);return[`You have ${a}, get ${b} more. Total?`,a+b];}
+      case 1:{let a=rand(2,12),b=rand(2,12);return practiceQuestion('g4-03-01-01',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(2,10),a=rand(2,10);return practiceQuestion('g4-03-01-09',`${b*a} ÷ ${b}`,a);}
+      case 3:{let s=[2,3,4,5][rand(0,3)],n=s*rand(1,5);return practiceQuestion('g4-01-03-01',`Skip count by ${s}: ${n}, __`,n+s);}
+      case 4:{let num=rand(100,999),h=Math.floor(num/100);return practiceQuestion('g4-01-01-01',`How many full hundreds in ${num}?`,h);}
+      case 5:{let s=rand(2,15);return practiceQuestion('g4-07-04-05',`Perimeter of square (side ${s})`,s*4);}
+      case 6:{let a=rand(5,20),b=rand(2,10);return practiceQuestion('g4-02-01-09',`You have ${a}, get ${b} more. Total?`,a+b);}
     }
   }},
   medium:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(10,50),b=rand(2,9);return[`${a} × ${b}`,a*b];}
-      case 2:{let a=rand(100,499),b=rand(100,499);return[`${a} + ${b}`,a+b];}
-      case 3:{let a=rand(200,999),b=rand(100,499);if(b>a)b=a-50;return[`${a} - ${b}`,a-b];}
-      case 4:{let r=rand(2,6),c=rand(2,6);return[`${r} rows of ${c}`,r*c];}
-      case 5:{let num=rand(100,999),t=Math.floor((num%100)/10);return[`Tens digit of ${num}?`,t];}
-      case 6:return pick([["1/2 of 10?",5],["1/2 of 20?",10],["1/4 of 12?",3],["1/4 of 16?",4],["1/4 of 8?",2]]);
+      case 1:{let a=rand(10,50),b=rand(2,9);return practiceQuestion('g4-03-02-01',`${a} × ${b}`,a*b);}
+      case 2:{let a=rand(100,499),b=rand(100,499);return practiceQuestion('g4-02-01-01',`${a} + ${b}`,a+b);}
+      case 3:{let a=rand(200,999),b=rand(100,499);if(b>a)b=a-50;return practiceQuestion('g4-02-01-01',`${a} - ${b}`,a-b);}
+      case 4:{let r=rand(2,6),c=rand(2,6);return practiceQuestion('g3-04-01-01',`${r} rows of ${c}`,r*c);}
+      case 5:{let num=rand(100,999),t=Math.floor((num%100)/10);return practiceQuestion('g4-01-01-01',`Tens digit of ${num}?`,t);}
+      case 6:return practiceQuestion(null,...pick([["1/2 of 10?",5],["1/2 of 20?",10],["1/4 of 12?",3],["1/4 of 16?",4],["1/4 of 8?",2]]));
     }
   }},
   hard:{generate(){
     switch(rand(1,7)){
-      case 1:{let a=rand(6,12),b=rand(6,12);return[`${a} × ${b}`,a*b];}
-      case 2:{let a=rand(5,10),b=rand(2,10),c=rand(1,10);return[`${a} × ${b} + ${c}`,a*b+c];}
-      case 3:{let a=rand(300,999),b=rand(300,999);return[`${a} + ${b}`,a+b];}
-      case 4:{let a=rand(500,999),b=rand(200,499);if(b>a)b=a-10;return[`${a} - ${b}`,a-b];}
-      case 5:{let s=rand(2,10);return[`${s}, ${s*2}, ${s*3}, ${s*4}, __`,s*5];}
-      case 6:{let l=rand(2,12),w=rand(2,12);return[`Area of rectangle ${l} × ${w}`,l*w];}
-      case 7:{let g=rand(3,8),e=rand(3,8);return[`${g*e} ÷ ${g}`,e];}
+      case 1:{let a=rand(6,12),b=rand(6,12);return practiceQuestion('g4-03-01-01',`${a} × ${b}`,a*b);}
+      case 2:{let a=rand(5,10),b=rand(2,10),c=rand(1,10);return practiceQuestion('g6-02-01-01',`${a} × ${b} + ${c}`,a*b+c);}
+      case 3:{let a=rand(300,999),b=rand(300,999);return practiceQuestion('g4-02-01-01',`${a} + ${b}`,a+b);}
+      case 4:{let a=rand(500,999),b=rand(200,499);if(b>a)b=a-10;return practiceQuestion('g4-02-01-01',`${a} - ${b}`,a-b);}
+      case 5:{let s=rand(2,10);return practiceQuestion('g4-05-01-01',`${s}, ${s*2}, ${s*3}, ${s*4}, __`,s*5);}
+      case 6:{let l=rand(2,12),w=rand(2,12);return practiceQuestion('g5-06-01-01',`Area of rectangle ${l} × ${w}`,l*w);}
+      case 7:{let g=rand(3,8),e=rand(3,8);return practiceQuestion('g4-03-01-09',`${g*e} ÷ ${g}`,e);}
     }
   }}
 },
 5:{
   easy:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(2,12),b=rand(2,12);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(2,10),a=rand(2,10);return[`${b*a} ÷ ${b}`,a];}
-      case 3:{let a=rand(1,9),b=rand(1,9);return[`${a} + 0.${b}`,Number((a+b/10).toFixed(1))];}
-      case 4:{let n=rand(2,5),t=n*rand(2,5);return[`1/${n} of ${t}`,t/n];}
-      case 5:{let l=rand(2,10),w=rand(2,10);return[`Rectangle area: ${l} × ${w}`,l*w];}
-      case 6:{let w=rand(1,9),d=rand(1,9);let num=(w+d/10).toFixed(1);return[`Tenths digit of ${num}?`,d];}
+      case 1:{let a=rand(2,12),b=rand(2,12);return practiceQuestion('g5-04-01-04',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(2,10),a=rand(2,10);return practiceQuestion('g5-04-01-04',`${b*a} ÷ ${b}`,a);}
+      case 3:{let a=rand(1,9),b=rand(1,9);return practiceQuestion('g5-03-03-01',`${a} + 0.${b}`,Number((a+b/10).toFixed(1)));}
+      case 4:{let n=rand(2,5),t=n*rand(2,5);return practiceQuestion(null,`1/${n} of ${t}`,t/n);}
+      case 5:{let l=rand(2,10),w=rand(2,10);return practiceQuestion('g5-06-01-01',`Rectangle area: ${l} × ${w}`,l*w);}
+      case 6:{let w=rand(1,9),d=rand(1,9);let num=(w+d/10).toFixed(1);return practiceQuestion('g5-02-01-01',`Tenths digit of ${num}?`,d);}
     }
   }},
   medium:{generate(){
     switch(rand(1,6)){
-      case 1:{let a=rand(10,50),b=rand(2,9);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(3,12),a=rand(3,12);return[`${b*a} ÷ ${b}`,a];}
-      case 3:{let d=rand(4,10),a=rand(1,Math.floor(d/2)),b=rand(1,Math.floor(d/2));return[`${a}/${d} + ${b}/${d}`,fraction(a+b,d)];}
-      case 4:{let a=rand(1,9),b=rand(1,9);let r=Number((a+b/10).toFixed(1));let c=rand(1,9),dd=rand(1,9);let s=Number((c+dd/10).toFixed(1));return[`${r} + ${s}`,Number((r+s).toFixed(1))];}
-      case 5:{let l=rand(5,20),w=rand(5,20);return[`Perimeter of a ${l} by ${w} rectangle`,2*(l+w)];}
-      case 6:{let a=rand(2,10),b=rand(2,10),c=rand(1,10);return[`${a} + ${b} × ${c}`,a+b*c];}
+      case 1:{let a=rand(10,50),b=rand(2,9);return practiceQuestion('g5-04-02-01',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(3,12),a=rand(3,12);return practiceQuestion('g5-04-03-01',`${b*a} ÷ ${b}`,a);}
+      case 3:{let d=rand(4,10),a=rand(1,Math.floor(d/2)),b=rand(1,Math.floor(d/2));return practiceQuestion(null,`${a}/${d} + ${b}/${d}`,fraction(a+b,d));}
+      case 4:{let a=rand(1,9),b=rand(1,9);let r=Number((a+b/10).toFixed(1));let c=rand(1,9),dd=rand(1,9);let s=Number((c+dd/10).toFixed(1));return practiceQuestion('g5-03-03-01',`${r} + ${s}`,Number((r+s).toFixed(1)));}
+      case 5:{let l=rand(5,20),w=rand(5,20);return practiceQuestion('g5-06-02-10',`Perimeter of a ${l} by ${w} rectangle`,2*(l+w));}
+      case 6:{let a=rand(2,10),b=rand(2,10),c=rand(1,10);return practiceQuestion('g6-02-01-01',`${a} + ${b} × ${c}`,a+b*c);}
     }
   }},
   hard:{generate(){
     switch(rand(1,7)){
-      case 1:{let a=rand(11,50),b=rand(11,50);return[`${a} × ${b}`,a*b];}
-      case 2:{let d=rand(4,12),q=rand(4,12);return[`${d*q} ÷ ${d}`,q];}
-      case 3:{let k=rand(2,5),d=rand(2,6),n=rand(1,d-1);return[`Simplify ${n*k}/${d*k} (fraction)`,fraction(n,d),{type:"simplest"}];}
-      case 4:{let n=rand(3,6),t=n*rand(5,10);return[`1/${n} of ${t}`,t/n];}
-      case 5:{let a=rand(1,9),b=rand(2,10);let dec=Number((a/10).toFixed(1));return[`${dec} × ${b}`,Number((dec*b).toFixed(1))];}
-      case 6:{let l=rand(2,6),w=rand(2,6),h=rand(2,6);return[`Box volume: ${l}×${w}×${h}`,l*w*h];}
-      case 7:{let a=rand(2,10),b=rand(2,10),c=rand(2,10);return[`${a} × ${b} + ${c}`,a*b+c];}
+      case 1:{let a=rand(11,50),b=rand(11,50);return practiceQuestion('g5-04-02-06',`${a} × ${b}`,a*b);}
+      case 2:{let d=rand(4,12),q=rand(4,12);return practiceQuestion('g5-04-03-01',`${d*q} ÷ ${d}`,q);}
+      case 3:{let k=rand(2,5),d=rand(2,6),n=rand(1,d-1);return practiceQuestion('g5-02-03-11',`Simplify ${n*k}/${d*k} (fraction)`,fraction(n,d),{type:"simplest"});}
+      case 4:{let n=rand(3,6),t=n*rand(5,10);return practiceQuestion(null,`1/${n} of ${t}`,t/n);}
+      case 5:{let a=rand(1,9),b=rand(2,10);let dec=Number((a/10).toFixed(1));return practiceQuestion('g6-04-01-01',`${dec} × ${b}`,Number((dec*b).toFixed(1)));}
+      case 6:{let l=rand(2,6),w=rand(2,6),h=rand(2,6);return practiceQuestion('g6-06-05-01',`Box volume: ${l}×${w}×${h}`,l*w*h);}
+      case 7:{let a=rand(2,10),b=rand(2,10),c=rand(2,10);return practiceQuestion('g6-02-01-01',`${a} × ${b} + ${c}`,a*b+c);}
     }
   }}
 },
 6:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(10,99),b=rand(10,99);return[`${a} × ${b}`,a*b];}
-      case 2:{let b=rand(2,9),a=rand(2,9),r=rand(0,b-1),t=b*a+r;return[`${t} ÷ ${b} (use r for remainder)`,`${a} r ${r}`,{type:"remainder",q:a,r}];}
-      case 3:{let d=rand(2,5),n=rand(1,d-1),t=d*rand(2,10);return[`${n}/${d} of ${t}`,(n*t)/d];}
-      case 4:{let a=rand(1,20)/10,b=rand(1,20)/10;return[`${a.toFixed(1)} + ${b.toFixed(1)}`,Number((a+b).toFixed(2))];}
-      case 5:{let n=rand(10,50);let f=Array.from({length:n},(_,i)=>i+1).filter(x=>n%x===0);return[`Name a positive factor of ${n}.`,f.join(", "),{type:"factor",n}];}
+      case 1:{let a=rand(10,99),b=rand(10,99);return practiceQuestion('g5-04-02-06',`${a} × ${b}`,a*b);}
+      case 2:{let b=rand(2,9),a=rand(2,9),r=rand(0,b-1),t=b*a+r;return practiceQuestion('g4-03-04-01',`${t} ÷ ${b} (use r for remainder)`,`${a} r ${r}`,{type:"remainder",q:a,r});}
+      case 3:{let d=rand(2,5),n=rand(1,d-1),t=d*rand(2,10);return practiceQuestion(null,`${n}/${d} of ${t}`,(n*t)/d);}
+      case 4:{let a=rand(1,20)/10,b=rand(1,20)/10;return practiceQuestion('g5-03-03-01',`${a.toFixed(1)} + ${b.toFixed(1)}`,Number((a+b).toFixed(2)));}
+      case 5:{let n=rand(10,50);let f=Array.from({length:n},(_,i)=>i+1).filter(x=>n%x===0);return practiceQuestion('g6-02-02-01',`Name a positive factor of ${n}.`,f.join(", "),{type:"factor",n});}
     }
   }},
   medium:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(2,10),b=rand(2,10),c=rand(1,10);return[`${a} + ${b} × ${c}`,a+b*c];}
-      case 2:{let opts=[["1/2","2/4"],["1/3","2/6"],["1/4","2/8"],["2/3","4/6"]];let o=pick(opts);return[`Simplify ${o[1]} (fraction)`,o[0],{type:"simplest"}];}
-      case 3:{let w=rand(1,5),d=rand(2,6),n=rand(1,d-1);return[`${w} ${n}/${d} as an improper fraction`,fraction(w*d+n,d),{type:"fraction"}];}
-      case 4:{let a=rand(1,5),b=rand(1,5);return[`Ratio ${a}:${b} as a fraction`,`${a}/${b}`,{type:"fraction"}];}
-      case 5:{let l=rand(5,15),w=rand(5,15);return[`Rectangle area: ${l}×${w}`,l*w];}
+      case 1:{let a=rand(2,10),b=rand(2,10),c=rand(1,10);return practiceQuestion('g6-02-01-01',`${a} + ${b} × ${c}`,a+b*c);}
+      case 2:{let opts=[["1/2","2/4"],["1/3","2/6"],["1/4","2/8"],["2/3","4/6"]];let o=pick(opts);return practiceQuestion('g5-02-03-11',`Simplify ${o[1]} (fraction)`,o[0],{type:"simplest"});}
+      case 3:{let w=rand(1,5),d=rand(2,6),n=rand(1,d-1);return practiceQuestion('g6-03-01-05',`${w} ${n}/${d} as an improper fraction`,fraction(w*d+n,d),{type:"fraction"});}
+      case 4:{let a=rand(1,5),b=rand(1,5);return practiceQuestion('g6-03-03-01',`Ratio ${a}:${b} as a fraction`,`${a}/${b}`,{type:"fraction"});}
+      case 5:{let l=rand(5,15),w=rand(5,15);return practiceQuestion('g5-06-01-01',`Rectangle area: ${l}×${w}`,l*w);}
     }
   }},
   hard:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(10,99)/10,b=rand(2,9);return[`${a.toFixed(1)} × ${b}`,Number((a*b).toFixed(2))];}
-      case 2:{let d=rand(2,10),a=rand(1,d-1),b=rand(1,d-1);let s=a+b;return[`${a}/${d} + ${b}/${d}`,fraction(s,d)];}
-      case 3:{let n=rand(20,200),p=pick([10,20,25,50]);return[`${p}% of ${n}`,n*p/100];}
-      case 4:{let x=rand(1,10),a=rand(1,10);return[`x + ${a} = ${x+a}`,x,{type:"solve"}];}
-      case 5:{let l=rand(2,10),w=rand(2,10),h=rand(2,10);return[`Box volume: ${l}×${w}×${h}`,l*w*h];}
+      case 1:{let a=rand(10,99)/10,b=rand(2,9);return practiceQuestion('g6-04-01-01',`${a.toFixed(1)} × ${b}`,Number((a*b).toFixed(2)));}
+      case 2:{let d=rand(2,10),a=rand(1,d-1),b=rand(1,d-1);let s=a+b;return practiceQuestion(null,`${a}/${d} + ${b}/${d}`,fraction(s,d));}
+      case 3:{let n=rand(20,200),p=pick([10,20,25,50]);return practiceQuestion('g6-03-04-05',`${p}% of ${n}`,n*p/100);}
+      case 4:{let x=rand(1,10),a=rand(1,10);return practiceQuestion('g6-05-03-01',`x + ${a} = ${x+a}`,x,{type:"solve"});}
+      case 5:{let l=rand(2,10),w=rand(2,10),h=rand(2,10);return practiceQuestion('g6-06-05-01',`Box volume: ${l}×${w}×${h}`,l*w*h);}
     }
   }}
 },
 7:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(-10,10),b=rand(-10,10);return[`${a} + (${b})`,a+b];}
-      case 2:{let x=rand(1,10),s=rand(1,10);return[`x - ${s} = ${x-s}`,x,{type:"solve"}];}
-      case 3:{let a=rand(1,5),b=rand(1,5);return[`${a}:${b} as a fraction`,`${a}/${b}`,{type:"fraction"}];}
-      case 4:{let n=rand(10,100);return[`10% of ${n}`,n/10];}
-      case 5:{let a=rand(1,10),b=rand(1,10),c=rand(1,10);return[`Average of ${a}, ${b}, ${c} (nearest hundredth)`,rounded(a+b+c,3,2),{type:"decimal"}];}
+      case 1:{let a=rand(-10,10),b=rand(-10,10);return practiceQuestion('g7-01-03-01',`${a} + (${b})`,a+b);}
+      case 2:{let x=rand(1,10),s=rand(1,10);return practiceQuestion('g6-05-03-01',`x - ${s} = ${x-s}`,x,{type:"solve"});}
+      case 3:{let a=rand(1,5),b=rand(1,5);return practiceQuestion('g6-03-03-01',`${a}:${b} as a fraction`,`${a}/${b}`,{type:"fraction"});}
+      case 4:{let n=rand(10,100);return practiceQuestion('g6-03-04-05',`10% of ${n}`,n/10);}
+      case 5:{let a=rand(1,10),b=rand(1,10),c=rand(1,10);return practiceQuestion('g8-06-01-01',`Average of ${a}, ${b}, ${c} (nearest hundredth)`,rounded(a+b+c,3,2),{type:"decimal"});}
     }
   }},
   medium:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(-10,10),b=rand(-10,10);return[`${a} × ${b}`,a*b];}
-      case 2:{let x=rand(1,10),a=rand(1,10);return[`${a}x = ${a*x}`,x,{type:"solve"}];}
-      case 3:{let a=rand(1,5),b=rand(1,5),c=rand(1,5);return[`${a}/${b} × ${c} (nearest hundredth)`,rounded(a*c,b,2),{type:"decimal"}];}
-      case 4:{let n=rand(50,200);return[`Increase ${n} by 10%`,Number((n*1.1).toFixed(1))];}
-      case 5:{let b=rand(5,20),h=rand(5,20);return[`Area of triangle: base ${b}, height ${h}`,b*h/2];}
+      case 1:{let a=rand(-10,10),b=rand(-10,10);return practiceQuestion('g7-01-04-01',`${a} × ${b}`,a*b);}
+      case 2:{let x=rand(1,10),a=rand(1,10);return practiceQuestion('g6-05-03-01',`${a}x = ${a*x}`,x,{type:"solve"});}
+      case 3:{let a=rand(1,5),b=rand(1,5),c=rand(1,5);return practiceQuestion('g8-02-02-01',`${a}/${b} × ${c} (nearest hundredth)`,rounded(a*c,b,2),{type:"decimal"});}
+      case 4:{let n=rand(50,200);return practiceQuestion('g8-03-03-06',`Increase ${n} by 10%`,Number((n*1.1).toFixed(1)));}
+      case 5:{let b=rand(5,20),h=rand(5,20);return practiceQuestion('g6-06-02-06',`Area of triangle: base ${b}, height ${h}`,b*h/2);}
     }
   }},
   hard:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(2,5),b=rand(1,10),c=rand(1,10);return[`${a}(${b}+${c})`,a*(b+c)];}
-      case 2:{let x=rand(2,10);return[`Smallest integer x where x > ${x-1}`,x,{type:"solve"}];}
-      case 3:{let t=rand(5,20),s=rand(1,t);return[`${s}/${t} as a decimal (nearest hundredth)`,rounded(s,t,2),{type:"decimal"}];}
-      case 4:{let d=rand(20,100),t=rand(1,5);return[`${d} km in ${t} h. Speed in km/h (nearest tenth)`,rounded(d,t,1),{type:"decimal"}];}
-      case 5:{let l=rand(2,10),w=rand(2,10),h=rand(2,10);return[`Box surface area: ${l}×${w}×${h}`,2*(l*w+l*h+w*h)];}
+      case 1:{let a=rand(2,5),b=rand(1,10),c=rand(1,10);return practiceQuestion('g7-01-05-06',`${a}(${b}+${c})`,a*(b+c));}
+      case 2:{let x=rand(2,10);return practiceQuestion(null,`Smallest integer x where x > ${x-1}`,x,{type:"solve"});}
+      case 3:{let t=rand(5,20),s=rand(1,t);return practiceQuestion('g7-02-04-01',`${s}/${t} as a decimal (nearest hundredth)`,rounded(s,t,2),{type:"decimal"});}
+      case 4:{let d=rand(20,100),t=rand(1,5);return practiceQuestion('g8-03-02-01',`${d} km in ${t} h. Speed in km/h (nearest tenth)`,rounded(d,t,1),{type:"decimal"});}
+      case 5:{let l=rand(2,10),w=rand(2,10),h=rand(2,10);return practiceQuestion('g8-05-03-11',`Box surface area: ${l}×${w}×${h}`,2*(l*w+l*h+w*h));}
     }
   }}
 },
 8:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1:{let a=rand(1,10),b=rand(1,10);return[`Combine: ${a}x + ${b}x`,`${a+b}x`,{type:"terms"}];}
-      case 2:{let x=rand(1,10),a=rand(1,10);return[`x + ${a} = ${x+a}`,x,{type:"solve"}];}
-      case 3:{let n=rand(2,12);return[`${n}²`,n*n];}
-      case 4:{let s=rand(1,10);return[`Next: ${s},${s+2},${s+4},?`,s+6];}
-      case 5:{let x=rand(1,9),y=rand(1,9);return[`Point (${x},${y}): what is y?`,y,{type:"solve",variable:"y"}];}
+      case 1:{let a=rand(1,10),b=rand(1,10);return practiceQuestion('g9-03-02-11',`Combine: ${a}x + ${b}x`,`${a+b}x`,{type:"terms"});}
+      case 2:{let x=rand(1,10),a=rand(1,10);return practiceQuestion('g6-05-03-01',`x + ${a} = ${x+a}`,x,{type:"solve"});}
+      case 3:{let n=rand(2,12);return practiceQuestion('g8-01-01-01',`${n}²`,n*n);}
+      case 4:{let s=rand(1,10);return practiceQuestion('g8-04-01-01',`Next: ${s},${s+2},${s+4},?`,s+6);}
+      case 5:{let x=rand(1,9),y=rand(1,9);return practiceQuestion('g7-04-03-01',`Point (${x},${y}): what is y?`,y,{type:"solve",variable:"y"});}
     }
   }},
   medium:{generate(){
     switch(rand(1,5)){
-      case 1:{let x=rand(1,10),a=rand(2,5),b=rand(1,10);return[`${a}x + ${b} = ${a*x+b}`,x,{type:"solve"}];}
-      case 2:{let x1=rand(0,4),y1=rand(0,4),run=rand(1,4),rise=rand(1,4);let x2=x1+run,y2=y1+rise;return[`Slope: (${x1},${y1}) to (${x2},${y2}) (nearest hundredth)`,rounded(rise,run,2),{type:"decimal"}];}
-      case 3:{let tr=[[3,4,5],[5,12,13],[8,15,17],[6,8,10]];let t=pick(tr);return[`Hypotenuse: legs ${t[0]}, ${t[1]}?`,t[2]];}
-      case 4:{let base=rand(2,5),exp=rand(2,4);return[`${base}^${exp}`,Math.pow(base,exp)];}
-      case 5:{let s=rand(1,10),t=rand(10,20);return[`${s}/${t} as a decimal (nearest hundredth)`,rounded(s,t,2),{type:"decimal"}];}
+      case 1:{let x=rand(1,10),a=rand(2,5),b=rand(1,10);return practiceQuestion('g8-04-05-01',`${a}x + ${b} = ${a*x+b}`,x,{type:"solve"});}
+      case 2:{let x1=rand(0,4),y1=rand(0,4),run=rand(1,4),rise=rand(1,4);let x2=x1+run,y2=y1+rise;return practiceQuestion('g9-05-01-01',`Slope: (${x1},${y1}) to (${x2},${y2}) (nearest hundredth)`,rounded(rise,run,2),{type:"decimal"});}
+      case 3:{let tr=[[3,4,5],[5,12,13],[8,15,17],[6,8,10]];let t=pick(tr);return practiceQuestion('g8-05-01-01',`Hypotenuse: legs ${t[0]}, ${t[1]}?`,t[2]);}
+      case 4:{let base=rand(2,5),exp=rand(2,4);return practiceQuestion('g9-02-01-01',`${base}^${exp}`,Math.pow(base,exp));}
+      case 5:{let s=rand(1,10),t=rand(10,20);return practiceQuestion('g7-02-04-01',`${s}/${t} as a decimal (nearest hundredth)`,rounded(s,t,2),{type:"decimal"});}
     }
   }},
   hard:{generate(){
     switch(rand(1,5)){
-      case 1:{let x=rand(1,8),y=rand(1,8);return[`x + y = ${x+y}, x - y = ${x-y}, solve for x`,x,{type:"solve"}];}
-      case 2:{let base=rand(2,4),e1=rand(1,3),e2=rand(1,3);return[`${base}^${e1} × ${base}^${e2}`,Math.pow(base,e1+e2)];}
-      case 3:{let n=rand(50,200);return[`${n} increased by 10%`,Number((n*1.1).toFixed(1))];}
-      case 4:{let x=rand(1,10),a=rand(2,5),b=rand(1,20);return[`${a}x - ${b} = ${a*x-b}`,x,{type:"solve"}];}
-      case 5:{let r=rand(1,5),h=rand(2,8);return[`Cylinder: radius ${r}, height ${h}. Volume? (π≈3)`,3*r*r*h];}
+      case 1:{let x=rand(1,8),y=rand(1,8);return practiceQuestion(null,`x + y = ${x+y}, x - y = ${x-y}, solve for x`,x,{type:"solve"});}
+      case 2:{let base=rand(2,4),e1=rand(1,3),e2=rand(1,3);return practiceQuestion('g9-02-02-01',`${base}^${e1} × ${base}^${e2}`,Math.pow(base,e1+e2));}
+      case 3:{let n=rand(50,200);return practiceQuestion('g8-03-03-06',`${n} increased by 10%`,Number((n*1.1).toFixed(1)));}
+      case 4:{let x=rand(1,10),a=rand(2,5),b=rand(1,20);return practiceQuestion('g8-04-05-01',`${a}x - ${b} = ${a*x-b}`,x,{type:"solve"});}
+      case 5:{let r=rand(1,5),h=rand(2,8);return practiceQuestion('g8-05-04-10',`Cylinder: radius ${r}, height ${h}. Volume? (π≈3)`,3*r*r*h);}
     }
   }}
 },
 9:{
   easy:{generate(){
     switch(rand(1,5)){
-      case 1:{let x=rand(1,10);return[`2x = ${2*x}`,x,{type:"solve"}];}
-      case 2:{let m=rand(1,5),b=rand(0,5),xv=rand(1,5);return[`y=${m}x+${b}, x=${xv}: y=?`,m*xv+b,{type:"solve",variable:"y"}];}
-      case 3:{let n=rand(2,6);return[`${n}²`,n*n];}
-      case 4:return[`Sum of angles in a triangle (°)?`,180];
-      case 5:{let [a,b,h]=pick([[3,4,5],[5,12,13],[6,8,10],[8,15,17]]);return[`Distance (0,0) to (${a},${b})?`,h];}
+      case 1:{let x=rand(1,10);return practiceQuestion('g6-05-03-01',`2x = ${2*x}`,x,{type:"solve"});}
+      case 2:{let m=rand(1,5),b=rand(0,5),xv=rand(1,5);return practiceQuestion('g8-04-03-01',`y=${m}x+${b}, x=${xv}: y=?`,m*xv+b,{type:"solve",variable:"y"});}
+      case 3:{let n=rand(2,6);return practiceQuestion('g8-01-01-01',`${n}²`,n*n);}
+      case 4:return practiceQuestion(null,`Sum of angles in a triangle (°)?`,180);
+      case 5:{let [a,b,h]=pick([[3,4,5],[5,12,13],[6,8,10],[8,15,17]]);return practiceQuestion('g8-05-02-10',`Distance (0,0) to (${a},${b})?`,h);}
     }
   }},
   medium:{generate(){
     switch(rand(1,5)){
-      case 1:{let p=rand(1,5),q=rand(1,5);return[`Factor x²+${p+q}x+${p*q}`,`(x+${p})(x+${q})`,{type:"factors",a:p,b:q}];}
-      case 2:{let p=rand(1,5),q=rand(1,5);return[`Expand (x+${p})(x+${q})`,`x²+${p+q}x+${p*q}`,{type:"expand"}];}
-      case 3:{let x1=rand(0,4),y1=rand(0,4),run=rand(1,4),rise=rand(1,4);let x2=x1+run,y2=y1+rise;return[`Slope: (${x1},${y1}) to (${x2},${y2}) (nearest hundredth)`,rounded(rise,run,2),{type:"decimal"}];}
-      case 4:{let tr=[[3,4,5],[5,12,13],[8,15,17]];let t=pick(tr);return[`Hypotenuse: legs ${t[0]}, ${t[1]}?`,t[2]];}
-      case 5:return[`2/5 + 1/5`,"3/5"];
+      case 1:{let p=rand(1,5),q=rand(1,5);return practiceQuestion(null,`Factor x²+${p+q}x+${p*q}`,`(x+${p})(x+${q})`,{type:"factors",a:p,b:q});}
+      case 2:{let p=rand(1,5),q=rand(1,5);return practiceQuestion(null,`Expand (x+${p})(x+${q})`,`x²+${p+q}x+${p*q}`,{type:"expand"});}
+      case 3:{let x1=rand(0,4),y1=rand(0,4),run=rand(1,4),rise=rand(1,4);let x2=x1+run,y2=y1+rise;return practiceQuestion('g9-05-01-01',`Slope: (${x1},${y1}) to (${x2},${y2}) (nearest hundredth)`,rounded(rise,run,2),{type:"decimal"});}
+      case 4:{let tr=[[3,4,5],[5,12,13],[8,15,17]];let t=pick(tr);return practiceQuestion('g8-05-01-01',`Hypotenuse: legs ${t[0]}, ${t[1]}?`,t[2]);}
+      case 5:return practiceQuestion(null,`2/5 + 1/5`,"3/5");
     }
   }},
   hard:{generate(){
     switch(rand(1,5)){
-      case 1:{let sq=pick([4,9,16,25,36]);return[`x²=${sq}, x? (positive)`,Math.sqrt(sq),{type:"solve"}];}
-      case 2:{let x=rand(2,8),y=rand(2,8);return[`x + y = ${x+y}, x - y = ${x-y}, solve for x`,x,{type:"solve"}];}
-      case 3:{let base=rand(2,4),e1=rand(1,3),e2=rand(1,3);return[`${base}^${e1} × ${base}^${e2}`,Math.pow(base,e1+e2)];}
-      case 4:{let p=rand(1,5),r=rand(2,6),t=rand(1,3);return[`Simple interest on $${100*p} at ${r}% per year for ${t} yr (dollars only)`,p*r*t];}
-      case 5:{let x=rand(1,5),a=rand(2,5),b=rand(1,15);return[`${a}x+${b}=${a*x+b}, x=?`,x,{type:"solve"}];}
+      case 1:{let sq=pick([4,9,16,25,36]);return practiceQuestion('g8-01-02-01',`x²=${sq}, x? (positive)`,Math.sqrt(sq),{type:"solve"});}
+      case 2:{let x=rand(2,8),y=rand(2,8);return practiceQuestion(null,`x + y = ${x+y}, x - y = ${x-y}, solve for x`,x,{type:"solve"});}
+      case 3:{let base=rand(2,4),e1=rand(1,3),e2=rand(1,3);return practiceQuestion('g9-02-02-01',`${base}^${e1} × ${base}^${e2}`,Math.pow(base,e1+e2));}
+      case 4:{let p=rand(1,5),r=rand(2,6),t=rand(1,3);return practiceQuestion('g9-08-01-01',`Simple interest on $${100*p} at ${r}% per year for ${t} yr (dollars only)`,p*r*t);}
+      case 5:{let x=rand(1,5),a=rand(2,5),b=rand(1,15);return practiceQuestion('g8-04-05-01',`${a}x+${b}=${a*x+b}, x=?`,x,{type:"solve"});}
     }
   }}
 }
@@ -702,6 +850,8 @@ let phase='ready', currentGrade=1, score=0, lives=3, difficulty=null;
 let startTime=0,deadline=0,timerInterval=null,comboCount=0,comboTimer=null;
 let currentAnswer='',rule={},audioCtx=null,shareTimer=null;
 const levelsUsed=new Set();
+const practiceAttempts=new Map();
+let currentWorksheetId=null;
 const page=$('pageOverlay'),answer=$('answer');
 function load(key,def=''){try{return localStorage.getItem(key)||def}catch{return def}}
 function save(key,value){try{localStorage.setItem(key,String(value))}catch{}}
@@ -785,10 +935,10 @@ function startGame(door){
   setTimeout(()=>{
     if(phase!=='opening')return;
     const q=CURRICULUM[currentGrade][names[difficulty].toLowerCase()].generate();
-    $('question').textContent=q[0];
-    currentAnswer=String(q[1]);rule=q[2]||{};
+    $('question').textContent=q.prompt;
+    currentAnswer=String(q.answer);rule=q.rule;currentWorksheetId=q.worksheetId;
     answer.value='';
-    answer.inputMode=!rule.type&&/^\d+$/.test(currentAnswer)&&!q[0].includes('/')?'numeric':'text';
+    answer.inputMode=!rule.type&&/^\d+$/.test(currentAnswer)&&!q.prompt.includes('/')?'numeric':'text';
     $('wrongReveal').hidden=true;
     $('transitionFlash').classList.add('flashActive');
     setTimeout(()=>$('transitionFlash').classList.remove('flashActive'),250);
@@ -806,12 +956,13 @@ function submitAnswer(){
 }
 function finish(ok,expired){
   if(phase!=='question')return;
+  const t=(Date.now()-startTime)/1000;
+  recordPractice(currentWorksheetId,ok,expired,t);
   closeClock();
   setPhase('feedback');
   answer.blur();
   if(ok){
     beep(1000,120);
-    const t=(Date.now()-startTime)/1000;
     const base={green:25,yellow:100,red:250}[difficulty];
     const speed=t<6?2:t<11?1.5:1;
     comboCount++;
@@ -842,11 +993,61 @@ function finish(ok,expired){
   },ok?250:900);
 }
 function label(){return levelsUsed.size>1?'Mixed':names[difficulty]}
+function recordPractice(worksheetId,ok,expired,elapsedSeconds){
+  if(!worksheetId || (ok && elapsedSeconds<11))return;
+  const counts=practiceAttempts.get(worksheetId) || {wrong:0,timeout:0,slow:0};
+  if(expired)counts.timeout++;
+  else if(!ok)counts.wrong++;
+  else counts.slow++;
+  practiceAttempts.set(worksheetId,counts);
+}
+function worksheetUrl(grade,subtopic,sheet){
+  const params=new URLSearchParams({grade:'Grade '+grade});
+  if(subtopic)params.set('subtopic',subtopic);
+  if(sheet)params.set('sheet',sheet);
+  return 'https://mathsimple.pages.dev/#worksheets?'+params;
+}
+function renderMathBuddy(){
+  const priority=counts=>3*counts.wrong+2*counts.timeout;
+  const picks=[...practiceAttempts]
+    .filter(([,counts])=>priority(counts)>0 || counts.slow>=2)
+    .sort(([,a],[,b])=>priority(b)-priority(a) || b.slow-a.slow)
+    .slice(0,2);
+  $('mathbuddySummary').textContent=picks.length
+    ? 'Free MathSimple practice for this run.'
+    : 'Find free practice for your grade on MathSimple.';
+  const list=$('mathbuddyList');
+  list.replaceChildren();
+  for(const [worksheetId,counts] of picks){
+    const {grade,subtopic,title}=MATHBUDDY_WORKSHEETS[worksheetId];
+    const reasons=[];
+    if(counts.wrong)reasons.push(counts.wrong+' missed');
+    if(counts.timeout)reasons.push(counts.timeout+' timed out');
+    if(!reasons.length)reasons.push(counts.slow+' correct with 4 seconds or less left');
+    const item=document.createElement('li');
+    const link=document.createElement('a');
+    link.href=worksheetUrl(grade,subtopic,worksheetId);
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    const name=document.createElement('strong');
+    name.textContent=title;
+    const reason=document.createElement('span');
+    reason.className='practice-reason';
+    reason.textContent='Grade '+grade+' · '+reasons.join(' · ');
+    link.append(name,reason);
+    item.append(link);
+    list.append(item);
+  }
+  const browse=$('mathbuddyBrowse');
+  browse.href=worksheetUrl(currentGrade);
+  browse.textContent='Browse all Grade '+currentGrade+' worksheets';
+}
 function endGame(){
   setPhase('over');
   const best=Math.max(score,Number(load('highscore_grade_'+currentGrade,0))||0);
   $('highScoreText').textContent='FINAL SCORE: '+score+'\nBEST (GRADE '+currentGrade+'): '+best+'\nGRADE '+currentGrade+' · '+label().toUpperCase();
-  $('restartBtn').focus({preventScroll:true});
+  renderMathBuddy();
+  $('gameOverTitle').focus({preventScroll:true});
 }
 async function shareScore(){
   const msg='🚪 Math Doors – Grade '+currentGrade+' '+label()+'\nScore: '+score+'\nCan you beat me? '+site;
@@ -860,7 +1061,8 @@ async function shareScore(){
 function restartGame(){
   if(phase!=='over')return;
   closeClock();clearTimeout(comboTimer);clearTimeout(shareTimer);
-  levelsUsed.clear();comboCount=0;difficulty=null;score=0;lives=3;
+  levelsUsed.clear();practiceAttempts.clear();currentWorksheetId=null;
+  comboCount=0;difficulty=null;score=0;lives=3;
   $('shareCopied').hidden=true;$('comboDisplay').hidden=true;
   paintScore();setPhase('ready');
   gradeButtons[currentGrade-1].focus({preventScroll:true});
