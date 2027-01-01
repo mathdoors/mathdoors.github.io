@@ -594,6 +594,7 @@ z-index:999;
 .gradeTabSelected{color:#00ffff;border-color:#00ffff;box-shadow:0 0 10px #00ffff;}
 
 </style>
+<script defer src="/count.js"></script>
 </head>
 
 <body>
@@ -1307,7 +1308,7 @@ const PAGES = {
   'how-to-play': `<h1>HOW TO PLAY</h1><h2>STEP 1 — PICK YOUR GRADE</h2><p>Use the grade selector on the left to choose your grade level.</p><h2>STEP 2 — CHOOSE A DOOR</h2><ul><li><span style="color:#00ff88">■ GREEN = EASY</span> — 25 points base.</li><li><span style="color:#ffd000">■ YELLOW = MEDIUM</span> — 100 points base.</li><li><span style="color:#ff003c">■ RED = HARD</span> — 250 points base.</li></ul><h2>STEP 3 — ANSWER FAST</h2><p>15 seconds per question. Speed multipliers: under 6s = 2x, 6–11s = 1.5x, 11–15s = 1x.</p><h2>COMBO BONUS</h2><p>3 correct in a row = 2x combo. 5 in a row = 3x!</p><h2>LIVES</h2><p>3 lives. Wrong or timed-out costs one. The correct answer is always shown.</p><h2>ANSWER FORMAT</h2><p>Fractions: 3/5 · Comparison: &gt; or &lt; or = · Remainders: 3 r 2 · Algebra: just the number</p>`,
   'curriculum': `<h1>CURRICULUM</h1><p>Every question is drawn from a structured, grade-aligned curriculum. Click any grade below.</p><div id="pageNav">${Array.from({length:9},(_,i)=>`<button onclick="showGrade(${i+1})" id="gnav${i+1}">GRADE ${i+1}</button>`).join('')}</div><div id="gradeDetail"></div>`,
   'feedback': `<h1>FEEDBACK</h1><p>Found a bug? Have a suggestion? We read every submission.</p><iframe src="https://docs.google.com/forms/d/e/1FAIpQLScbaGdyfsHUKCWeA9oXTi0mzRRx0mSk5Ra8umnwq9C142yaFQ/viewform?usp=sharing&ouid=105795392550260205388" frameborder="0" marginheight="0" marginwidth="0">Loading form...</iframe>`,
-  'privacy': `<h1>PRIVACY POLICY</h1><h2>WHAT WE COLLECT</h2><p>Math Doors stores high scores and your daily streak in your browser's localStorage. Nothing leaves your device.</p><h2>COOKIES AND TRACKING</h2><p>Math Doors may use Google AdSense. AdSense may use cookies to serve personalised ads. Opt out at google.com/settings/ads.</p><h2>CHILDREN'S PRIVACY</h2><p>No personal information is collected. No account is required.</p>`,
+  'privacy': `<h1>PRIVACY POLICY</h1><h2>WHAT WE COLLECT</h2><p>Math Doors stores high scores and your daily streak in your browser's localStorage.</p><h2>PAGE COUNTS</h2><p>We count page loads separately from Google Analytics. Our Cloudflare counter stores daily totals by site, page type and traffic source, including recognized campaign links. It uses no cookies or visitor IDs and saves no IP addresses, answers or scores. We skip browsers that signal Do Not Track or Global Privacy Control.</p><h2>COOKIES AND TRACKING</h2><p>Math Doors may use Google AdSense. AdSense may use cookies to serve personalised ads. Opt out at google.com/settings/ads.</p><h2>CHILDREN'S PRIVACY</h2><p>No personal information is collected. No account is required.</p>`,
   'contact': `<h1>CONTACT</h1><ul><li>Bug reports or technical issues</li><li>Partnership or collaboration inquiries</li><li>Press or media requests</li><li>Curriculum feedback from teachers or parents</li></ul><h2>EMAIL</h2><p style="color:#00ffff">mathdoorsca@gmail.com</p><h2>RESPONSE TIME</h2><p>We aim to respond within 2 to 3 business days.</p>`
 };
 

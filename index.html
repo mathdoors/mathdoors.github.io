@@ -550,6 +550,7 @@ body.ended #footerNav button:hover{color:#fff}
 @media(max-width:470px){#practice h2{font-size:1em}#practice summary{gap:.75em}#practiceLink{font-size:8px}}
 @media(max-height:420px){#practiceLink{display:none}}
 </style>
+<script defer src="/count.js"></script>
 </head>
 <body>
 <div id="shell">
@@ -1508,7 +1509,7 @@ const pages={
  'how-to-play':'<h1>How to play</h1><p>Select a grade, then choose a door. Your grade stays locked until you restart after game over. You can switch doors between questions.</p><h2>Keep moving</h2><p>Type your answer and press Enter or Submit within 15 seconds. A miss or timeout costs one life. Information pages are available between questions. There is no pause.</p><h2>Points</h2><p>Easy earns 25 base points, Medium 100 and Hard 250. Answer in under 6 seconds for double points or under 11 seconds for 1.5 times the points. Three in a row doubles the combo bonus. Five or more triples it.</p><h2>Answer formats</h2><p>Use 3/5 for a fraction, 1 1/2 for a mixed number, or 3 r 2 for a remainder. Use a reduced fraction when asked to simplify and a decimal when asked to round. In algebra, use x^2 or x². Enter a number or x = 4 when solving for x. For y, enter the number or y = 4.</p>',
  'curriculum':'<h1>Curriculum guide</h1><p>Choose a grade to see its question types. Each door mixes skills. These examples cover selected topics and may go beyond your local grade level.</p><div id="pageNav"></div><div id="gradeDetail"></div>',
  'feedback': `<h1>FEEDBACK</h1><p>Found a bug? Have a suggestion? We read every submission.</p><iframe title="MathDoors feedback" src="https://docs.google.com/forms/d/e/1FAIpQLScbaGdyfsHUKCWeA9oXTi0mzRRx0mSk5Ra8umnwq9C142yaFQ/viewform?usp=sharing&ouid=105795392550260205388" frameborder="0" marginheight="0" marginwidth="0">Loading form...</iframe>`,
-  'privacy': `<h1>PRIVACY POLICY</h1><h2>WHAT WE COLLECT</h2><p>Math Doors saves high scores, your daily streak and your MathBuddy display preference in this browser. MathBuddy uses this round’s results to suggest practice. Restart clears those results. Worksheet links open MathSimple with the grade and worksheet details.</p><h2>OPTIONAL ANALYTICS</h2><p>Only adults can opt in. If you allow it, Google Analytics uses first-party session cookies and receives basic visit and device data, including the site and recognized campaign links. We disable advertising features and do not send answers or scores. To stop collection and remove these cookies, open Analytics and choose Turn off. Closing this page ends permission. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p><h2>CHILDREN'S PRIVACY</h2><p>Children can play without choosing analytics. No account is required.</p>`,
+  'privacy': `<h1>PRIVACY POLICY</h1><h2>WHAT WE COLLECT</h2><p>Math Doors saves high scores, your daily streak and your MathBuddy display preference in this browser. MathBuddy uses this round’s results to suggest practice. Restart clears those results. Worksheet links open MathSimple with the grade and worksheet details.</p><h2>PAGE COUNTS</h2><p>We count page loads separately from Google Analytics. Our Cloudflare counter stores daily totals by site, page type and traffic source, including recognized campaign links. It uses no cookies or visitor IDs and saves no IP addresses, answers or scores. We skip browsers that signal Do Not Track or Global Privacy Control.</p><h2>OPTIONAL ANALYTICS</h2><p>Only adults can opt in. If you allow it, Google Analytics uses first-party session cookies and receives basic visit and device data, including the site and recognized campaign links. We disable advertising features and do not send answers or scores. To stop Google Analytics and remove these cookies, open Analytics and choose Turn off. Closing this page ends permission. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></p><h2>CHILDREN'S PRIVACY</h2><p>Children can play without choosing analytics. No account is required.</p>`,
   'contact': `<h1>CONTACT</h1><ul><li>Bug reports or technical issues</li><li>Partnership or collaboration inquiries</li><li>Press or media requests</li><li>Curriculum feedback from teachers or parents</li></ul><h2>EMAIL</h2><p style="color:#00ffff">mathdoorsca@gmail.com</p><h2>RESPONSE TIME</h2><p>We aim to respond within 2 to 3 business days.</p>`
 };
 function showGrade(g){
@@ -1583,7 +1584,8 @@ checkStreak();selectGrade(/^[1-9]$/.test(linkedGrade)?Number(linkedGrade):1);set
   const allow = document.getElementById('visit-allow');
   const decline = document.getElementById('visit-no');
   const explanation = document.getElementById('visit-explain');
-  const initial = explanation.textContent;
+  const countNote = 'We count page loads and sources without cookies or visitor IDs.';
+  const initial = 'Allow Google Analytics cookies for this visit? No answers or scores.';
   const preview = entry.origin !== production;
   const blocked = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
   let activated = false;
@@ -1670,7 +1672,8 @@ checkStreak();selectGrade(/^[1-9]$/.test(linkedGrade)?Number(linkedGrade):1);set
   function openChoices() {
     explanation.textContent = blocked ? 'Your browser requests privacy, so analytics is off.' :
       preview ? 'Analytics is off on previews.' :
-      optedIn ? 'Google Analytics is allowed for this visit. Turn it off to stop measurement and clear our analytics cookies.' : initial;
+      optedIn ? 'Google Analytics is allowed for this visit. Turn it off to stop Google Analytics and clear our analytics cookies.' : initial;
+    if (!blocked && !preview) explanation.textContent = countNote + ' ' + explanation.textContent;
     decline.textContent = optedIn ? 'Turn off' : (preview || blocked) ? 'Close' : 'No thanks';
     allow.textContent = optedIn ? 'Keep on' : 'Allow as adult';
     allow.hidden = preview || blocked;
